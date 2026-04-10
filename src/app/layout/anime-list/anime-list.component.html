@@ -1,0 +1,144 @@
+<section class="anime-page">
+
+  <!-- ===== HEADER ===== -->
+  <header class="anime-page__header">
+    <div class="anime-page__title-group">
+      <h1 class="anime-page__title">Anime Explorer</h1>
+      @if (pagination && !isLoading) {
+        <span class="anime-page__count">{{ pagination.items.total | number }} animes</span>
+      }
+    </div>
+
+    <div class="search-bar">
+      <svg class="search-bar__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8" />
+        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+      </svg>
+      <input
+        class="search-bar__input"
+        type="text"
+        #searchInput
+        placeholder="Buscar anime..."
+        [value]="searchQuery"
+        (input)="onSearch(searchInput.value)"
+        autocomplete="off"
+      />
+    </div>
+  </header>
+
+  <!-- ===== SKELETON LOADING ===== -->
+  @if (isLoading) {
+    <div class="anime-grid">
+      @for (item of skeletonItems; track $index) {
+        <div class="skeleton-card">
+          <div class="skeleton-card__image"></div>
+          <div class="skeleton-card__body">
+            <div class="skeleton-card__line skeleton-card__line--title"></div>
+            <div class="skeleton-card__line skeleton-card__line--sub"></div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- ===== ERROR STATE ===== -->
+  @if (hasError && !isLoading) {
+    <div class="state-feedback state-feedback--error">
+      <p class="state-feedback__message">Ocurrió un error al cargar los animes.</p>
+      <button class="btn-retry" (click)="loadAnime()">Reintentar</button>
+    </div>
+  }
+
+  <!-- ===== ANIME GRID ===== -->
+  @if (!isLoading && !hasError) {
+    @if (animeList.length > 0) {
+      <div class="anime-grid">
+        @for (anime of animeList; track anime.mal_id) {
+          <article class="anime-card">
+            <div class="anime-card__image-wrapper">
+              <img
+                class="anime-card__image"
+                [src]="anime.images.jpg.large_image_url"
+                [alt]="anime.title_english ?? anime.title"
+                loading="lazy"
+              />
+              @if (anime.score) {
+                <span class="anime-card__score">★ {{ anime.score }}</span>
+              }
+            </div>
+            <div class="anime-card__body">
+              <h3 class="anime-card__title">{{ anime.title_english ?? anime.title }}</h3>
+              <div class="anime-card__badges">
+                @if (anime.type) {
+                  <span class="badge badge--type">{{ anime.type }}</span>
+                }
+                @if (anime.episodes) {
+                  <span class="badge badge--episodes">{{ anime.episodes }} eps</span>
+                }
+              </div>
+            </div>
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="state-feedback state-feedback--empty">
+        <p class="state-feedback__message">
+          No se encontraron resultados para
+          <strong>"{{ searchQuery }}"</strong>
+        </p>
+      </div>
+    }
+  }
+
+  <!-- ===== PAGINATION ===== -->
+  @if (!isLoading && pagination && pagination.last_visible_page > 1) {
+    <nav class="pagination" aria-label="Paginación">
+      <button
+        class="pagination__btn pagination__btn--arrow"
+        [disabled]="currentPage === 1"
+        (click)="goToPage(currentPage - 1)"
+        aria-label="Página anterior"
+      >
+        &#8592;
+      </button>
+
+      @if (visiblePages[0] > 1) {
+        <button class="pagination__btn" (click)="goToPage(1)">1</button>
+        @if (visiblePages[0] > 2) {
+          <span class="pagination__ellipsis">…</span>
+        }
+      }
+
+      @for (page of visiblePages; track page) {
+        <button
+          class="pagination__btn"
+          [class.pagination__btn--active]="page === currentPage"
+          (click)="goToPage(page)"
+          [attr.aria-current]="page === currentPage ? 'page' : null"
+        >
+          {{ page }}
+        </button>
+      }
+
+      @if (visiblePages[visiblePages.length - 1] < pagination.last_visible_page) {
+        @if (visiblePages[visiblePages.length - 1] < pagination.last_visible_page - 1) {
+          <span class="pagination__ellipsis">…</span>
+        }
+        <button class="pagination__btn" (click)="goToPage(pagination.last_visible_page)">
+          {{ pagination.last_visible_page }}
+        </button>
+      }
+
+      <button
+        class="pagination__btn pagination__btn--arrow"
+        [disabled]="!pagination.has_next_page"
+        (click)="goToPage(currentPage + 1)"
+        aria-label="Página siguiente"
+      >
+        &#8594;
+      </button>
+    </nav>
+  }
+
+</section>
